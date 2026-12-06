@@ -102,8 +102,6 @@ int main()
 
             token = strtok(NULL, ",");
         }
-
-        graph[node->id] = *node;
     }
 
     Node *corners[4];
