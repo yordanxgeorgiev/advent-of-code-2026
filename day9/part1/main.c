@@ -242,8 +242,8 @@ int main()
 {
     FILE *file = fopen("../input.txt", "r");
     char line[COLS + 3];
-    static char matrix[140][140];
-    static Vertex vertices[140][140];
+    char matrix[ROWS][COLS];
+    Vertex vertices[ROWS][COLS];
     memset(vertices, 0, sizeof(Vertex) * ROWS * COLS);
 
     int i = 0;
@@ -303,10 +303,6 @@ int main()
                 v->connects[1] = true;
                 v->connects[3] = true;
                 break;
-            }
-            if (i == 3 && j == 3)
-            {
-                int x = 4;
             }
         }
         i++;
