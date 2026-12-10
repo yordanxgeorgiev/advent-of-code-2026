@@ -1,28 +1,67 @@
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-int ROWS = 140;
-int COLS = 140;
+# define segment_size 26
+
+enum
+{
+    ROWS = 140,
+    COLS = 140
+};
+
+enum
+{
+    UP,
+    RIGHT,
+    DOWN,
+    LEFT,
+    DIRECTIONS
+};
 
 typedef struct
 {
-    int i;
-    int j;
+    char value;
+    bool connections[DIRECTIONS];
+} Pipe;
 
-    int option;
-} Position;
+const int DR[] = {-1, 0, 1, 0};
+const int DC[] = {0, 1, 0, -1};
+
+const int OPPOSITE[] = {DOWN, LEFT, UP, RIGHT};
+
+const char PIPE_TYPES[] = {'-', '|', 'L', 'J', '7', 'F'};
+
+const Pipe PIPES[] = {
+    {'-', {false, true, false, true}},
+    {'|', {true, false, true, false}},
+    {'L', {true, true, false, false}},
+    {'J', {true, false, false, true}},
+    {'7', {false, false, true, true}},
+    {'F', {false, true, true, false}}};
+
+bool connects(char pipe, int direction)
+{
+    for (int i = 0; i < 6; i++)
+    {
+        if (PIPES[i].value == pipe)
+            return PIPES[i].connections[direction];
+    }
+
+    return false;
+}
 
 void print(char matrix[ROWS][COLS])
 {
     for (int i = 0; i < ROWS; i++)
     {
         for (int j = 0; j < COLS; j++)
-        {
             printf("%c", matrix[i][j]);
-        }
+
         printf("\n");
     }
+
     printf("\n");
 }
 
@@ -35,6 +74,7 @@ long long calculate_score(char matrix[ROWS][COLS])
         for (int j = 0; j < COLS; j++)
         {
             int k = 0;
+
             switch (matrix[i][j])
             {
             case '|':
@@ -56,256 +96,276 @@ long long calculate_score(char matrix[ROWS][COLS])
                 k = 13;
                 break;
             }
+
             if (k != 0)
                 score += k * (1 + i + j * 1000);
         }
     }
+
     return score;
 }
 
-bool must_connect_top(char matrix[ROWS][COLS], int i, int j)
+bool valid_segment_pipe(
+    char matrix[ROWS][COLS],
+    char segment[segment_size][segment_size],
+    int si,
+    int sj,
+    int i,
+    int j,
+    char pipe)
 {
-    if (i < 1)
-        return false;
-
-    char c = matrix[i - 1][j];
-    if (c != '.' && c != '|' && c != 'F' && c != '7')
-        return false;
-
-    return true;
-}
-
-bool must_connect_bot(char matrix[ROWS][COLS], int i, int j)
-{
-    if (i >= ROWS - 1)
-        return false;
-
-    char c = matrix[i + 1][j];
-    if (c != '.' && c != '|' && c != 'J' && c != 'L')
-        return false;
-
-    return true;
-}
-
-bool must_connect_left(char matrix[ROWS][COLS], int i, int j)
-{
-    if (j < 1)
-        return false;
-
-    char c = matrix[i][j - 1];
-    if (c != '.' && c != '-' && c != 'F' && c != 'L')
-        return false;
-
-    return true;
-}
-
-bool must_connect_right(char matrix[ROWS][COLS], int i, int j)
-{
-    if (j >= COLS - 1)
-        return false;
-
-    char c = matrix[i][j + 1];
-    if (c != '.' && c != '-' && c != 'J' && c != '7')
-        return false;
-
-    return true;
-}
-
-bool cant_connect_top(char matrix[ROWS][COLS], int i, int j)
-{
-    if (i < 1)
-        return true;
-
-    char c = matrix[i - 1][j];
-    if (c == '|' || c == 'F' || c == '7')
-        return false;
-
-    return true;
-}
-
-bool cant_connect_bot(char matrix[ROWS][COLS], int i, int j)
-{
-    if (i >= ROWS - 1)
-        return true;
-
-    char c = matrix[i + 1][j];
-    if (c == '|' || c == 'J' || c == 'L')
-        return false;
-
-    return true;
-}
-
-bool cant_connect_left(char matrix[ROWS][COLS], int i, int j)
-{
-    if (j < 1)
-        return true;
-
-    char c = matrix[i][j - 1];
-    if (c == '-' || c == 'F' || c == 'L')
-        return false;
-
-    return true;
-}
-
-bool cant_connect_right(char matrix[ROWS][COLS], int i, int j)
-{
-    if (j >= COLS - 1)
-        return true;
-
-    char c = matrix[i][j + 1];
-    if (c == '-' || c == 'J' || c == '7')
-        return false;
-
-    return true;
-}
-
-bool check_position(char matrix[ROWS][COLS], int i, int j, char a)
-{
-    switch (a)
+    for (int d = 0; d < DIRECTIONS; d++)
     {
-    case '-':
-        return (
-            must_connect_left(matrix, i, j) &&
-            must_connect_right(matrix, i, j) &&
-            cant_connect_top(matrix, i, j) &&
-            cant_connect_bot(matrix, i, j));
-    case '|':
-        return (
-            must_connect_top(matrix, i, j) &&
-            must_connect_bot(matrix, i, j) &&
-            cant_connect_left(matrix, i, j) &&
-            cant_connect_right(matrix, i, j));
-    case 'L':
-        return (
-            must_connect_top(matrix, i, j) &&
-            must_connect_right(matrix, i, j) &&
-            cant_connect_left(matrix, i, j) &&
-            cant_connect_bot(matrix, i, j));
-    case 'J':
-        return (
-            must_connect_left(matrix, i, j) &&
-            must_connect_top(matrix, i, j) &&
-            cant_connect_right(matrix, i, j) &&
-            cant_connect_bot(matrix, i, j));
-    case '7':
-        return (
-            must_connect_left(matrix, i, j) &&
-            must_connect_bot(matrix, i, j) &&
-            cant_connect_top(matrix, i, j) &&
-            cant_connect_right(matrix, i, j));
-    case 'F':
-        return (
-            must_connect_bot(matrix, i, j) &&
-            must_connect_right(matrix, i, j) &&
-            cant_connect_top(matrix, i, j) &&
-            cant_connect_left(matrix, i, j));
+        int ni = si + i + DR[d];
+        int nj = sj + j + DC[d];
+
+        bool current = connects(pipe, d);
+
+        if (ni < 0 || ni >= ROWS ||
+            nj < 0 || nj >= COLS)
+        {
+            if (current)
+                return false;
+
+            continue;
+        }
+
+        int li = i + DR[d];
+        int lj = j + DC[d];
+
+        char neighbor;
+
+        if (li >= 0 && li < segment_size &&
+            lj >= 0 && lj < segment_size)
+        {
+            neighbor = segment[li][lj];
+        }
+        else
+        {
+            neighbor = matrix[ni][nj];
+        }
+
+        if (neighbor == '.')
+            continue;
+
+        bool neighbor_connects =
+            connects(neighbor, OPPOSITE[d]);
+
+        if (current != neighbor_connects)
+            return false;
     }
 
     return true;
 }
 
-int find_loop(char matrix[ROWS][COLS])
+bool dfs_cycle(
+    char segment[segment_size][segment_size],
+    int i,
+    int j,
+    int pi,
+    int pj,
+    bool visited[segment_size][segment_size])
 {
-    bool visited[ROWS][COLS];
-    memset(visited, 0, sizeof(visited));
+    visited[i][j] = true;
 
-    int i = 1, j = 0;
-    int prev_i = 0, prev_j = 0;
-    visited[0][0] = true;
-    int path = 0;
-
-    while (!visited[i][j])
+    for (int d = 0; d < DIRECTIONS; d++)
     {
-        path++;
-        visited[i][j] = true;
-        char c = matrix[i][j];
-        if (c == '.')
-        {
-            return 0;
-        }
-        switch (c)
-        {
-        case '-':
-            if (j == prev_j + 1)
-                prev_j = j++;
-            else
-                prev_j = j--;
-            break;
-        case '|':
-            if (i == prev_i + 1)
-                prev_i = i++;
-            else
-                prev_i = i--;
-            break;
-        case 'L':
-            if (i == prev_i + 1)
-            {
-                prev_i = i;
-                j++;
-            }
-            else
-            {
-                prev_j = j;
-                i--;
-            }
-            break;
-        case 'J':
-            if (i == prev_i + 1)
-            {
-                prev_i = i;
-                j--;
-            }
-            else
-            {
-                prev_j = j;
-                i--;
-            }
-            break;
-        case '7':
-            if (i == prev_i - 1)
-            {
-                prev_i = i;
-                j--;
-            }
-            else
-            {
-                prev_j = j;
-                i++;
-            }
-            break;
-        case 'F':
-            if (i == prev_i - 1)
-            {
-                prev_i = i;
-                j++;
-            }
-            else
-            {
-                prev_j = j;
-                i++;
-            }
-            break;
-        }
+        int ni = i + DR[d];
+        int nj = j + DC[d];
+
+        if (ni < 0 || ni >= segment_size ||
+            nj < 0 || nj >= segment_size)
+            continue;
+
+        if (segment[ni][nj] == '.')
+            continue;
+
+        if (!connects(segment[i][j], d))
+            continue;
+
+        if (!connects(segment[ni][nj], OPPOSITE[d]))
+            continue;
+
+        if (ni == pi && nj == pj)
+            continue;
+
+        if (visited[ni][nj])
+            return true;
+
+        if (dfs_cycle(
+                segment, ni, nj,
+                i, j, visited))
+            return true;
     }
-    return path;
+
+    return false;
 }
 
-int main()
+bool has_cycle(char segment[segment_size][segment_size])
 {
-    FILE *file = fopen("../input.txt", "r");
+    bool visited[segment_size][segment_size] = {false};
+
+    for (int i = 0; i < segment_size; i++)
+    {
+        for (int j = 0; j < segment_size; j++)
+        {
+            if (segment[i][j] == '.' ||
+                visited[i][j])
+                continue;
+
+            if (dfs_cycle(
+                    segment, i, j,
+                    -1, -1, visited))
+                return true;
+        }
+    }
+
+    return false;
+}
+
+bool solve_segment(
+    char matrix[ROWS][COLS],
+    char segment[segment_size][segment_size],
+    int si,
+    int sj)
+{
+    bool changed;
+
+    do
+    {
+        changed = false;
+
+        for (int i = 0; i < segment_size; i++)
+        {
+            for (int j = 0; j < segment_size; j++)
+            {
+                if (segment[i][j] != '.')
+                {
+                    if (!valid_segment_pipe(
+                            matrix, segment,
+                            si, sj, i, j,
+                            segment[i][j]))
+                        return false;
+
+                    continue;
+                }
+
+                int matches = 0;
+                char result = '.';
+
+                for (int k = 0; k < 6; k++)
+                {
+                    char candidate = PIPE_TYPES[k];
+
+                    if (valid_segment_pipe(
+                            matrix, segment,
+                            si, sj, i, j,
+                            candidate))
+                    {
+                        matches++;
+                        result = candidate;
+                    }
+                }
+
+                if (matches == 0)
+                    return false;
+
+                if (matches == 1)
+                {
+                    segment[i][j] = result;
+                    changed = true;
+                }
+            }
+        }
+
+    } while (changed);
+
+    return !has_cycle(segment);
+}
+
+void try_position(
+    char matrix[ROWS][COLS],
+    int p_i,
+    int p_j)
+{
+    if (matrix[p_i][p_j] != '.')
+        return;
+
+    int si = p_i - (segment_size - 1) / 2;
+    int sj = p_j - (segment_size - 1) / 2;
+
+    if (si < 0)
+        si = 0;
+
+    if (sj < 0)
+        sj = 0;
+
+    if (si > ROWS - segment_size)
+        si = ROWS - segment_size;
+
+    if (sj > COLS - segment_size)
+        sj = COLS - segment_size;
+
+    char original[segment_size][segment_size];
+
+    for (int i = 0; i < segment_size; i++)
+    {
+        for (int j = 0; j < segment_size; j++)
+            original[i][j] = matrix[si + i][sj + j];
+    }
+
+    int valid_options = 0;
+    char result = '.';
+
+    for (int k = 0; k < 6; k++)
+    {
+        char segment[segment_size][segment_size];
+
+        memcpy(segment, original, sizeof(segment));
+
+        segment[p_i - si][p_j - sj] = PIPE_TYPES[k];
+
+        if (!solve_segment(matrix, segment, si, sj))
+            continue;
+
+        valid_options++;
+        result = PIPE_TYPES[k];
+    }
+
+    if (valid_options == 1)
+    {
+        matrix[p_i][p_j] = result;
+
+        printf("Solved (%d, %d): %c\n",
+               p_i, p_j, result);
+    }
+}
+
+int main(void)
+{
+    FILE *file = fopen("../input_2.txt", "r");
+
+    if (file == NULL)
+    {
+        perror("Could not open input file");
+        return 1;
+    }
+
     char line[COLS + 3];
     char matrix[ROWS][COLS];
 
     int i = 0;
-    while (fgets(line, COLS + 3, file) != NULL)
+
+    while (i < ROWS && fgets(line, sizeof(line), file) != NULL)
     {
-        line[COLS] = '\0';
         memcpy(matrix[i], line, COLS);
         i++;
     }
 
-    // find open positions
-    Position positions[2000] = {0};
+    fclose(file);
+
+    // Find unresolved positions.
+    int positions[2000][2];
     int positions_length = 0;
 
     for (int i = 0; i < ROWS; i++)
@@ -314,86 +374,44 @@ int main()
         {
             if (matrix[i][j] == '.')
             {
-                positions[positions_length].i = i;
-                positions[positions_length].j = j;
+                positions[positions_length][0] = i;
+                positions[positions_length][1] = j;
                 positions_length++;
             }
         }
     }
 
-    // bruteforce with backtracking
-    i = 0;
-    int path = 0;
+    printf("Open positions: %d\n", positions_length);
 
-    while (i >= 0)
+    int solved;
+
+    do
     {
-        if (i >= positions_length)
-        {
-            path = find_loop(matrix);
-            if (path > 19025)
-                break;
-            i--;
-        }
+        solved = 0;
 
-        Position *p = &positions[i];
-        p->option++;
-
-        if (p->option > 6)
+        for (int p = 0; p < positions_length; p++)
         {
-            p->option = 0;
-            matrix[p->i][p->j] = '.';
-            i--;
-            continue;
-        }
+            int pi = positions[p][0];
+            int pj = positions[p][1];
 
-        char c;
-        switch (p->option)
-        {
-        case 1:
-            c = '-';
-            break;
-        case 2:
-            c = '|';
-            break;
-        case 3:
-            c = 'L';
-            break;
-        case 4:
-            c = 'J';
-            break;
-        case 5:
-            c = '7';
-            break;
-        case 6:
-            c = 'F';
-            break;
-        }
-
-        matrix[p->i][p->j] = c;
-        bool valid = check_position(matrix, p->i, p->j, c);
-        if (valid)
-        {
-            path = find_loop(matrix);
-            if (path > 0 && path < 19025)
-            {
-                printf("%d\n", path);
+            if (matrix[pi][pj] != '.')
                 continue;
-            }
-            else
-            {
-                i++;
-            }
+
+            try_position(matrix, pi, pj);
+
+            if (matrix[pi][pj] != '.')
+                solved++;
         }
-        else
-        {
-            continue;
-        }
-    }
+
+        printf("Solved in this pass: %d\n", solved);
+
+    } while (solved > 0);
 
     print(matrix);
-    printf("%d\n", path);
+
     long long score = calculate_score(matrix);
-    printf("%lld\n", score);
+
+    printf("Score: %lld\n", score);
 
     return 0;
 }
